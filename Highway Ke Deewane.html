@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Highway Ke Deewane — Highway Radio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-road: #121210;
+      --bg-asphalt: #1b1a17;
+      --milestone-yellow: #f4b400;
+      --milestone-amber: #ff8c00;
+      --sign-green: #0f7648;
+      --sign-red: #d62828;
+      --chalk: #f7f3e6;
+      --muted: #b8b098;
+      --ink: #141310;
+      --border-thick: 3px;
+      --shadow-hard: 5px 5px 0px #080807;
+      --font-display: 'Bebas Neue', Impact, sans-serif;
+      --font-sticker: 'Bangers', cursive, sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-road);
+      color: var(--chalk);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+    }
+
+    /* Animated Asphalt & Highway Lane Background */
+    .highway-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 80% 10%, rgba(244, 180, 0, 0.14), transparent 42%),
+        radial-gradient(circle at 15% 85%, rgba(255, 140, 0, 0.11), transparent 45%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 2px,
+          transparent 2px,
+          transparent 6px
+        ),
+        var(--bg-road);
+    }
+
+    .lane-divider {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 6px;
+      transform: translateX(-50%);
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.16;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        var(--milestone-yellow) 0px,
+        var(--milestone-yellow) 36px,
+        transparent 36px,
+        transparent 76px
+      );
+      animation: roadScroll 1.4s linear infinite;
+    }
+
+    .highway-backdrop.paused .lane-divider {
+      animation-play-state: paused;
+    }
+
+    @keyframes roadScroll {
+      from { background-position: 0 0; }
+      to { background-position: 0 76px; }
+    }
+
+    /* Top Marquee Strip */
+    .marquee-bar {
+      position: relative;
+      z-index: 2;
+      background: var(--milestone-yellow);
+      color: var(--ink);
+      border-bottom: var(--border-thick) solid var(--ink);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 8px 0;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .marquee-track {
+      display: inline-flex;
+      gap: 2.5rem;
+      animation: marqueeSlide 22s linear infinite;
+    }
+
+    @keyframes marqueeSlide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Main Container */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3.5rem;
+    }
+
+    /* Header / Milestone Identity */
+    .hero-header {
+      position: relative;
+      background: var(--bg-asphalt);
+      border: var(--border-thick) solid var(--chalk);
+      border-radius: 18px;
+      padding: 1.35rem 1.25rem 1.45rem;
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 1.2rem;
+    }
+
+    .top-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--sign-green);
+      color: #ffffff;
+      border: 2px solid var(--chalk);
+      border-radius: 999px;
+      padding: 0.28rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #7dffb3;
+      box-shadow: 0 0 8px #7dffb3;
+      animation: pulseDot 1.3s ease-in-out infinite;
+    }
+
+    .status-badge.is-paused {
+      background: #38352c;
+      color: var(--muted);
+    }
+
+    .status-badge.is-paused .status-dot {
+      background: var(--muted);
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    .nh-plate {
+      display: inline-flex;
+      align-items: center;
+      background: var(--milestone-yellow);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 0.2rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .playlist-title {
+      font-family: var(--font-display);
+      font-size: clamp(3.2rem, 11vw, 5.4rem);
+      line-height: 0.92;
+      letter-spacing: 0.02em;
+      color: var(--milestone-yellow);
+      text-transform: uppercase;
+      text-shadow: 3px 3px 0px #000000;
+      margin-bottom: 0.7rem;
+      word-break: break-word;
+    }
+
+    .tagline-main {
+      font-size: clamp(1rem, 3.6vw, 1.2rem);
+      font-weight: 800;
+      color: var(--chalk);
+      line-height: 1.35;
+      margin-bottom: 0.45rem;
+    }
+
+    .tagline-sub {
+      font-size: clamp(0.88rem, 3vw, 0.98rem);
+      font-style: italic;
+      color: var(--milestone-amber);
+      line-height: 1.4;
+      margin-bottom: 0.85rem;
+    }
+
+    .quirky-status-line {
+      display: inline-block;
+      background: rgba(244, 180, 0, 0.12);
+      border-left: 4px solid var(--milestone-yellow);
+      padding: 0.45rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--chalk);
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* Custom Highway Deck Visual */
+    .deck-card {
+      background: var(--bg-asphalt);
+      border: var(--border-thick) solid var(--chalk);
+      border-radius: 18px;
+      padding: 1.2rem;
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 1.2rem;
+    }
+
+    .visual-stage {
+      position: relative;
+      background: #100f0d;
+      border: 2.5px solid #3c382e;
+      border-radius: 14px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    .deck-top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .equalizer-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 18px;
+    }
+
+    .eq-bar {
+      width: 4px;
+      height: 5px;
+      background: var(--milestone-yellow);
+      border-radius: 2px;
+      transition: height 0.18s ease;
+    }
+
+    .is-playing .eq-bar:nth-child(1) { animation: eqBounce 0.55s ease-in-out infinite; }
+    .is-playing .eq-bar:nth-child(2) { animation: eqBounce 0.42s ease-in-out 0.1s infinite; }
+    .is-playing .eq-bar:nth-child(3) { animation: eqBounce 0.65s ease-in-out 0.2s infinite; }
+    .is-playing .eq-bar:nth-child(4) { animation: eqBounce 0.48s ease-in-out 0.05s infinite; }
+    .is-playing .eq-bar:nth-child(5) { animation: eqBounce 0.58s ease-in-out 0.15s infinite; }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 18px; }
+    }
+
+    /* Twin Spinning Cassette / Truck Wheels SVG */
+    .wheel-rig {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.35rem 0;
+    }
+
+    .wheel-svg {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto;
+      display: block;
+    }
+
+    .spin-wheel {
+      transform-origin: center;
+      animation: spinSlow 3.6s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .is-playing .spin-wheel {
+      animation-play-state: running;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .center-signpost {
+      text-align: center;
+      padding: 0.35rem 0.6rem;
+      border: 2px dashed rgba(244, 180, 0, 0.45);
+      border-radius: 10px;
+      background: rgba(244, 180, 0, 0.05);
+    }
+
+    .center-signpost-label {
+      font-family: var(--font-sticker);
+      font-size: 1.15rem;
+      letter-spacing: 0.05em;
+      color: var(--milestone-yellow);
+    }
+
+    .center-signpost-sub {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    /* Now Playing Readout */
+    .now-playing-box {
+      background: #171613;
+      border: 2px solid #2e2b24;
+      border-radius: 12px;
+      padding: 0.85rem 0.95rem;
+      margin-bottom: 1rem;
+    }
+
+    .now-playing-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--milestone-amber);
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+    }
+
+    .track-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--chalk);
+      line-height: 1.3;
+      margin-bottom: 0.65rem;
+      min-height: 1.35em;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #2b2821;
+      border: 1.5px solid var(--chalk);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 0.35rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--milestone-yellow), var(--milestone-amber));
+      transition: width 0.25s linear;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* Transport Controls */
+    .transport-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      background: #23211c;
+      color: var(--chalk);
+      border: 2.5px solid var(--chalk);
+      border-radius: 12px;
+      padding: 0.72rem 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 3px 3px 0px #080807;
+      transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+    }
+
+    .ctrl-btn:hover {
+      background: #2f2c25;
+    }
+
+    .ctrl-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #080807;
+    }
+
+    .ctrl-btn.primary {
+      grid-column: span 2;
+      background: var(--milestone-yellow);
+      color: var(--ink);
+      border-color: var(--ink);
+      font-size: 0.92rem;
+      box-shadow: 4px 4px 0px var(--chalk);
+    }
+
+    .ctrl-btn.primary:hover {
+      background: #ffc61a;
+    }
+
+    .ctrl-btn.active-toggle {
+      background: var(--sign-green);
+      color: #ffffff;
+    }
+
+    /* Volume & Share Row */
+    .utility-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .volume-box {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #171613;
+      border: 2px solid #2e2b24;
+      border-radius: 12px;
+      padding: 0.6rem 0.8rem;
+    }
+
+    .mute-btn {
+      background: none;
+      border: none;
+      color: var(--milestone-yellow);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    input[type="range"].vol-slider {
+      flex: 1;
+      accent-color: var(--milestone-yellow);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .vol-val {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .share-btn {
+      background: var(--milestone-amber);
+      color: var(--ink);
+      border: 2.5px solid var(--chalk);
+      border-radius: 12px;
+      padding: 0.72rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 3px 3px 0px #080807;
+      white-space: nowrap;
+    }
+
+    .share-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #080807;
+    }
+
+    /* Embedded YouTube Stage */
+    .yt-frame-shell {
+      margin-top: 1rem;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #353128;
+      background: #000000;
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .yt-frame-shell iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* Shareable Milestone Card Preview */
+    .share-card {
+      background: var(--milestone-yellow);
+      color: var(--ink);
+      border: var(--border-thick) solid var(--chalk);
+      border-radius: 18px;
+      padding: 1.15rem 1.2rem;
+      box-shadow: var(--shadow-hard);
+    }
+
+    .share-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      border-bottom: 2px dashed rgba(20, 19, 16, 0.35);
+      padding-bottom: 0.55rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .share-card-title {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      line-height: 0.95;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+
+    .share-card-quote {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+    }
+
+    .share-card-footer {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+
+    .toast-msg {
+      margin-top: 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #7dffb3;
+      min-height: 1.1em;
+    }
+
+    @media (max-width: 480px) {
+      .utility-row {
+        grid-template-columns: 1fr;
+      }
+      .wheel-svg {
+        width: 64px;
+        height: 64px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="highway-backdrop paused" id="highwayBackdrop">
+    <div class="lane-divider"></div>
+  </div>
+
+  <div class="marquee-bar" aria-hidden="true">
+    <div class="marquee-track" id="marqueeTrack"></div>
+  </div>
+
+  <main class="app-shell">
+    <section class="hero-header" id="heroHeader">
+      <div class="top-meta-row">
+        <div class="status-badge is-paused" id="statusBadge">
+          <span class="status-dot"></span>
+          <span id="statusBadgeText">READY ON NH</span>
+        </div>
+        <div class="nh-plate" id="nhPlate">KM 00 • HIGHWAY DECK</div>
+      </div>
+
+      <h1 class="playlist-title" id="playlistTitle">Highway Ke Deewane</h1>
+      <p class="tagline-main" id="taglineMain"></p>
+      <p class="tagline-sub" id="taglineSub"></p>
+      <div class="quirky-status-line" id="quirkyStatus"></div>
+    </section>
+
+    <section class="deck-card" id="deckCard">
+      <div class="visual-stage" id="visualStage">
+        <div class="deck-top-strip">
+          <span id="deckModeLabel">CASSETTE &amp; TRUCK HORN DECK</span>
+          <div class="equalizer-bars" aria-hidden="true">
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+          </div>
+        </div>
+
+        <div class="wheel-rig">
+          <svg class="wheel-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <g class="spin-wheel">
+              <circle cx="50" cy="50" r="44" fill="#1e1c18" stroke="#f4b400" stroke-width="5" stroke-dasharray="10 6" />
+              <circle cx="50" cy="50" r="28" fill="none" stroke="#f7f3e6" stroke-width="2.5" />
+              <circle cx="50" cy="50" r="9" fill="#ff8c00" />
+              <line x1="50" y1="6" x2="50" y2="94" stroke="#f4b400" stroke-width="2.5" />
+              <line x1="6" y1="50" x2="94" y2="50" stroke="#f4b400" stroke-width="2.5" />
+            </g>
+          </svg>
+
+          <div class="center-signpost">
+            <div class="center-signpost-label" id="signpostHeading">DHABA &amp; MILEAGE</div>
+            <div class="center-signpost-sub" id="signpostSub">CHAI • TAAR • BASS</div>
+          </div>
+
+          <svg class="wheel-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <g class="spin-wheel">
+              <circle cx="50" cy="50" r="44" fill="#1e1c18" stroke="#f4b400" stroke-width="5" stroke-dasharray="10 6" />
+              <circle cx="50" cy="50" r="28" fill="none" stroke="#f7f3e6" stroke-width="2.5" />
+              <circle cx="50" cy="50" r="9" fill="#ff8c00" />
+              <line x1="50" y1="6" x2="50" y2="94" stroke="#f4b400" stroke-width="2.5" />
+              <line x1="6" y1="50" x2="94" y2="50" stroke="#f4b400" stroke-width="2.5" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="now-playing-box">
+        <div class="now-playing-kicker">
+          <span id="playbackStateText">STANDBY — ENGINE IDLING</span>
+          <span id="trackIndexText">TRACK --</span>
+        </div>
+        <div class="track-title" id="trackTitle">Loading highway playlist...</div>
+
+        <div class="progress-wrap" id="progressWrap" title="Click to seek">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="time-row">
+            <span id="currentTimeText">0:00</span>
+            <span id="durationTimeText">0:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="transport-grid">
+        <button type="button" class="ctrl-btn primary" id="playPauseBtn">▶ PLAY</button>
+        <button type="button" class="ctrl-btn" id="prevBtn">⏮ PREV</button>
+        <button type="button" class="ctrl-btn" id="nextBtn">⏭ NEXT</button>
+        <button type="button" class="ctrl-btn" id="shuffleBtn">🔀 SHUFFLE</button>
+      </div>
+
+      <div class="utility-row">
+        <div class="volume-box">
+          <button type="button" class="mute-btn" id="muteBtn">🔊 VOL</button>
+          <input type="range" min="0" max="100" value="80" class="vol-slider" id="volumeSlider" aria-label="Volume" />
+          <span class="vol-val" id="volumeValue">80%</span>
+        </div>
+        <button type="button" class="share-btn" id="shareBtn">SHARE CARD</button>
+      </div>
+
+      <div class="toast-msg" id="toastMsg" role="status" aria-live="polite"></div>
+
+      <div class="yt-frame-shell">
+        <div id="ytPlayerContainer"></div>
+      </div>
+    </section>
+
+    <section class="share-card" id="shareCard">
+      <div class="share-card-top">
+        <span>MILESTONE PASS</span>
+        <span id="shareBadgeTag">NON-STOP SAFAR</span>
+      </div>
+      <div class="share-card-title" id="shareCardTitle">Highway Ke Deewane</div>
+      <p class="share-card-quote" id="shareCardQuote"></p>
+      <div class="share-card-footer" id="shareCardFooter"></div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // ONLY EDIT THESE TWO VALUES:
+    const PLAYLIST_NAME = "Highway Ke Deewane";
+    const YOUTUBE_PLAYLIST_LINK = "https://youtu.be/hdpFI2VBZEA?si=IwGEK3EWi5ee8Ozf";
+    // =========================================================================
+
+    /**
+     * Reusable helper to extract a YouTube playlist ID from standard URLs,
+     * watch URLs with ?list=, or short youtu.be links with ?list=.
+     */
+    function extractYouTubePlaylistId(urlOrId) {
+      if (!urlOrId || typeof urlOrId !== "string") return "";
+      const trimmed = urlOrId.trim();
+      if (/^[A-Za-z0-9_-]{10,}$/.test(trimmed) && !trimmed.includes("http")) {
+        return trimmed;
+      }
+      try {
+        const parsed = new URL(trimmed);
+        const listParam = parsed.searchParams.get("list");
+        if (listParam) return listParam.trim();
+      } catch (_) {
+        const match = trimmed.match(/[?&]list=([A-Za-z0-9_-]+)/);
+        if (match && match[1]) return match[1];
+      }
+      return "";
+    }
+
+    /**
+     * Deterministic hash helper so any playlist name derives a consistent
+     * theme accent, badge, tagline, marquee, and Hinglish/mood microcopy.
+     */
+    function buildThemeFromPlaylistName(name) {
+      const cleanName = (name || "Untitled Mix").trim();
+      const lower = cleanName.toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < cleanName.length; i++) {
+        hash = (hash * 31 + cleanName.charCodeAt(i)) >>> 0;
+      }
+
+      const isHighway = /highway|road|safar|trip|drive|dhaba|nh|travel|journey/.test(lower);
+      const isWork = /majdoor|dihadi|shift|work|kaam|grind|hustle|office/.test(lower);
+      const isNight = /night|raat|midnight|late|moon|dark|chill/.test(lower);
+      const isDesi = /desi|bollywood|punjabi|haryanvi|bhojpuri|folk|retro|purani/.test(lower);
+
+      const palettes = [
+        { accent: "#f4b400", secondary: "#ff8c00", badge: "NON-STOP SAFAR", km: "KM 247" },
+        { accent: "#ff9f1c", secondary: "#e71d36", badge: "FULL THROTTLE", km: "KM 108" },
+        { accent: "#ffd166", secondary: "#06d6a0", badge: "OPEN ROAD", km: "KM 412" },
+        { accent: "#ffb703", secondary: "#fb8500", badge: "HIGHWAY LIVE", km: "KM 084" }
+      ];
+      const pal = palettes[hash % palettes.length];
+
+      const primaryTagline = isHighway
+        ? "Window neeche, bass upar — agla dhaba kitni door?"
+        : isWork
+        ? "Kaam chalu hai, volume full — break baad mein."
+        : isNight
+        ? "Raat lambi hai, headlights tez hain, aur gaane kabhi rukte nahi."
+        : "Har mod pe naya mood, har beat pe apna andaaz.";
+
+      const requiredTagline = "Har safar ki apni kahani, har gaane mein ek purani yaad.";
+
+      const microcopyList = isHighway
+        ? [
+            "Chai garam hai, highway khula hai 🛣️",
+            "Toll plaza aaya nahi, bass drop shuru 🔊",
+            "Left indicator diya hai, seedha bangers mein murhenge.",
+            "Fuel tank full nahi, queue full hai."
+          ]
+        : isWork
+        ? [
+            "Kaam chalu hai 🔨",
+            "Shift khatam, playlist nahi.",
+            "Full volume pe kaam tez hota hai.",
+            "Daily effort. Lifetime bangers."
+          ]
+        : [
+            "Headphones on, duniya off 🎧",
+            "No skips, only vibes.",
+            "Ek gaana aur bas — pakka wala."
+          ];
+
+      const statusPhrase = microcopyList[hash % microcopyList.length];
+
+      const marqueePhrases = [
+        cleanName.toUpperCase(),
+        requiredTagline.toUpperCase(),
+        statusPhrase.toUpperCase(),
+        isDesi ? "DESI BASS • PURANI YAADEIN • HIGHWAY RADIO" : "NO SIGNALS NEEDED • PURE QUEUE • ROAD FREQUENCY"
+      ];
+
+      return {
+        cleanName,
+        accent: pal.accent,
+        secondary: pal.secondary,
+        badge: pal.badge,
+        km: pal.km,
+        primaryTagline,
+        requiredTagline,
+        statusPhrase,
+        marqueeText: marqueePhrases.join("   ///   ")
+      };
+    }
+
+    const playlistId = extractYouTubePlaylistId(YOUTUBE_PLAYLIST_LINK);
+    const theme = buildThemeFromPlaylistName(PLAYLIST_NAME);
+
+    // Apply theme identity to DOM
+    document.title = `${theme.cleanName} — Playlist Radio`;
+    document.documentElement.style.setProperty("--milestone-yellow", theme.accent);
+    document.documentElement.style.setProperty("--milestone-amber", theme.secondary);
+
+    document.getElementById("playlistTitle").textContent = theme.cleanName;
+    document.getElementById("taglineMain").textContent = theme.primaryTagline;
+    document.getElementById("taglineSub").textContent = `"${theme.requiredTagline}"`;
+    document.getElementById("quirkyStatus").textContent = theme.statusPhrase;
+    document.getElementById("statusBadgeText").textContent = theme.badge;
+    document.getElementById("nhPlate").textContent = `${theme.km} • ${theme.cleanName.toUpperCase()}`;
+
+    document.getElementById("shareBadgeTag").textContent = theme.badge;
+    document.getElementById("shareCardTitle").textContent = theme.cleanName;
+    document.getElementById("shareCardQuote").textContent = `"${theme.requiredTagline}"`;
+    document.getElementById("shareCardFooter").textContent = `${theme.statusPhrase} • ${YOUTUBE_PLAYLIST_LINK}`;
+
+    const marqueeTrack = document.getElementById("marqueeTrack");
+    marqueeTrack.innerHTML = `<span>${theme.marqueeText}</span><span>${theme.marqueeText}</span>`;
+
+    // Player & UI State
+    let ytPlayer = null;
+    let isPlayerReady = false;
+    let isPlaying = false;
+    let isMuted = false;
+    let isShuffled = false;
+    let progressTimer = null;
+
+    const backdrop = document.getElementById("highwayBackdrop");
+    const deckCard = document.getElementById("deckCard");
+    const statusBadge = document.getElementById("statusBadge");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const volumeValue = document.getElementById("volumeValue");
+    const shareBtn = document.getElementById("shareBtn");
+    const toastMsg = document.getElementById("toastMsg");
+    const trackTitleEl = document.getElementById("trackTitle");
+    const trackIndexEl = document.getElementById("trackIndexText");
+    const playbackStateEl = document.getElementById("playbackStateText");
+    const progressFill = document.getElementById("progressFill");
+    const progressWrap = document.getElementById("progressWrap");
+    const currentTimeText = document.getElementById("currentTimeText");
+    const durationTimeText = document.getElementById("durationTimeText");
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "0:00";
+      const total = Math.floor(sec);
+      const mins = Math.floor(total / 60);
+      const rem = total % 60;
+      return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
+    }
+
+    function setPlayingVisuals(playing) {
+      isPlaying = playing;
+      if (playing) {
+        backdrop.classList.remove("paused");
+        deckCard.classList.add("is-playing");
+        statusBadge.classList.remove("is-paused");
+        playPauseBtn.textContent = "⏸ PAUSE";
+        playbackStateEl.textContent = `ON THE ROAD — ${theme.statusPhrase}`;
+      } else {
+        backdrop.classList.add("paused");
+        deckCard.classList.remove("is-playing");
+        statusBadge.classList.add("is-paused");
+        playPauseBtn.textContent = "▶ PLAY";
+        playbackStateEl.textContent = "PAUSED AT DHABA";
+      }
+    }
+
+    function syncTrackMetadata() {
+      if (!ytPlayer || !isPlayerReady) return;
+      try {
+        const data = ytPlayer.getVideoData();
+        if (data && data.title) {
+          trackTitleEl.textContent = data.title;
+        }
+        const playlist = ytPlayer.getPlaylist();
+        const idx = ytPlayer.getPlaylistIndex();
+        if (Array.isArray(playlist) && playlist.length > 0 && idx >= 0) {
+          trackIndexEl.textContent = `TRACK ${idx + 1} / ${playlist.length}`;
+        }
+      } catch (_) {}
+    }
+
+    function updateProgressLoop() {
+      clearInterval(progressTimer);
+      progressTimer = setInterval(() => {
+        if (!ytPlayer || !isPlayerReady) return;
+        try {
+          const dur = ytPlayer.getDuration() || 0;
+          const cur = ytPlayer.getCurrentTime() || 0;
+          if (dur > 0) {
+            const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
+            progressFill.style.width = `${pct}%`;
+          }
+          currentTimeText.textContent = formatTime(cur);
+          durationTimeText.textContent = formatTime(dur);
+          syncTrackMetadata();
+        } catch (_) {}
+      }, 500);
+    }
+
+    // Load Official YouTube IFrame Player API
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+
+    window.onYouTubeIframeAPIReady = function () {
+      const origin = window.location.origin || "https://example.com";
+      ytPlayer = new YT.Player("ytPlayerContainer", {
+        height: "100%",
+        width: "100%",
+        playerVars: {
+          listType: playlistId ? "playlist" : undefined,
+          list: playlistId || undefined,
+          enablejsapi: 1,
+          origin: origin,
+          rel: 0,
+          playsinline: 1
+        },
+        events: {
+          onReady: function (event) {
+            isPlayerReady = true;
+            const iframe = event.target.getIframe();
+            if (iframe) {
+              iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+            }
+            event.target.setVolume(Number(volumeSlider.value));
+            if (!playlistId) {
+              trackTitleEl.textContent = "No playlist ID found in link.";
+            } else {
+              trackTitleEl.textContent = "Tap PLAY to roll down the windows.";
+            }
+            updateProgressLoop();
+          },
+          onStateChange: function (event) {
+            syncTrackMetadata();
+            if (event.data === YT.PlayerState.PLAYING) {
+              setPlayingVisuals(true);
+            } else if (
+              event.data === YT.PlayerState.PAUSED ||
+              event.data === YT.PlayerState.ENDED
+            ) {
+              setPlayingVisuals(false);
+            } else if (event.data === YT.PlayerState.BUFFERING) {
+              playbackStateEl.textContent = "BUFFERING ON HIGHWAY...";
+            }
+          },
+          onError: function (event) {
+            setPlayingVisuals(false);
+            trackTitleEl.textContent = `Player notice (code ${event.data}) — try Next track or open on YouTube.`;
+          }
+        }
+      });
+    };
+
+    // Controls
+    playPauseBtn.addEventListener("click", () => {
+      if (!ytPlayer || !isPlayerReady) return;
+      if (isPlaying) {
+        ytPlayer.pauseVideo();
+      } else {
+        ytPlayer.playVideo();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (!ytPlayer || !isPlayerReady) return;
+      ytPlayer.previousVideo();
+      setTimeout(syncTrackMetadata, 400);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (!ytPlayer || !isPlayerReady) return;
+      ytPlayer.nextVideo();
+      setTimeout(syncTrackMetadata, 400);
+    });
+
+    shuffleBtn.addEventListener("click", () => {
+      if (!ytPlayer || !isPlayerReady) return;
+      isShuffled = !isShuffled;
+      if (typeof ytPlayer.setShuffle === "function") {
+        ytPlayer.setShuffle(isShuffled);
+      }
+      shuffleBtn.classList.toggle("active-toggle", isShuffled);
+      toastMsg.textContent = isShuffled
+        ? "🔀 Shuffle ON — unpredictable highway detours enabled."
+        : "🔀 Shuffle OFF — straight-line playlist order.";
+    });
+
+    muteBtn.addEventListener("click", () => {
+      if (!ytPlayer || !isPlayerReady) return;
+      isMuted = !isMuted;
+      if (isMuted) {
+        ytPlayer.mute();
+        muteBtn.textContent = "🔇 MUTE";
+      } else {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(Number(volumeSlider.value));
+        muteBtn.textContent = "🔊 VOL";
+      }
+    });
+
+    volumeSlider.addEventListener("input", () => {
+      const val = Number(volumeSlider.value);
+      volumeValue.textContent = `${val}%`;
+      if (!ytPlayer || !isPlayerReady) return;
+      if (val === 0) {
+        ytPlayer.mute();
+        isMuted = true;
+        muteBtn.textContent = "🔇 MUTE";
+      } else {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(val);
+        isMuted = false;
+        muteBtn.textContent = "🔊 VOL";
+      }
+    });
+
+    progressWrap.addEventListener("click", (e) => {
+      if (!ytPlayer || !isPlayerReady) return;
+      const dur = ytPlayer.getDuration() || 0;
+      if (dur <= 0) return;
+      const rect = progressWrap.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      ytPlayer.seekTo(ratio * dur, true);
+    });
+
+    shareBtn.addEventListener("click", async () => {
+      const shareText = `${theme.cleanName} — "${theme.requiredTagline}" (${theme.statusPhrase}) ${YOUTUBE_PLAYLIST_LINK}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: theme.cleanName,
+            text: shareText,
+            url: YOUTUBE_PLAYLIST_LINK
+          });
+          toastMsg.textContent = "Shared highway pass!";
+          return;
+        } catch (_) {}
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        toastMsg.textContent = "Copied share card & playlist link to clipboard!";
+      } catch (_) {
+        toastMsg.textContent = shareText;
+      }
+    });
+  </script>
+</body>
+</html>
